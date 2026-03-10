@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bistro Café — Ecosistema 4.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: #f4f1ec;
+  padding: 30px 20px 50px;
+}
+
+/* HEADER */
+.header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.header h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #2c1a0e;
+}
+.header h1 span { color: #b5651d; }
+.header p {
+  font-size: 11px;
+  color: #888;
+  margin-top: 5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.subtitle-bar {
+  display: inline-block;
+  background: #2c1a0e;
+  color: #f4e3c1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 18px;
+  border-radius: 99px;
+  margin-top: 8px;
+}
+
+/* DIAGRAM CANVAS */
+.canvas {
+  max-width: 860px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* SVG sits behind everything */
+#bg-svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+/* LAYER ROW */
+.layer {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 0;
+}
+
+.layer-title {
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #aaa;
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+
+/* SPACER between rows (where arrows go) */
+.spacer {
+  height: 52px;
+  position: relative;
+  z-index: 1;
+}
+.spacer-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  gap: 40px;
+}
+.spacer-label span {
+  font-size: 9px;
+  color: #b5651d;
+  font-weight: 600;
+  letter-spacing: 1px;
+  background: #f4f1ec;
+  padding: 0 6px;
+}
+
+/* NODE */
+.node {
+  background: #fff;
+  border: 2px solid #ddd;
+  border-radius: 12px;
+  padding: 12px 12px 10px;
+  width: 148px;
+  flex-shrink: 0;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  transition: box-shadow .2s, transform .2s;
+}
+.node:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,.13);
+  transform: translateY(-2px);
+}
+
+/* colour stripe top */
+.node::before {
+  content: '';
+  position: absolute;
+  top: -2px; left: 16px; right: 16px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--c, #888);
+}
+
+.node-icon { font-size: 1.5rem; display:block; margin-bottom:5px; }
+.node-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1a1a1a;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.node ul {
+  list-style: none;
+}
+.node ul li {
+  font-size: 8.5px;
+  color: #555;
+  line-height: 1.6;
+  padding-left: 9px;
+  position: relative;
+}
+.node ul li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  font-size: 7px;
+  color: var(--c, #888);
+}
+
+/* CORE NODE */
+.node.core {
+  width: 180px;
+  background: linear-gradient(160deg, #2c1a0e, #5a3010);
+  border-color: #b5651d;
+  color: #f4e3c1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 14px;
+}
+.node.core::before { background: #e8a86a; left:24px; right:24px; }
+.node.core .node-icon { font-size: 2rem; }
+.node.core .node-name { color: #e8a86a; font-size: 12px; }
+.node.core p { font-size: 8.5px; color: #d4b896; line-height: 1.5; margin-top: 4px; }
+
+/* FOOTER */
+.footer {
+  text-align: center;
+  font-size: 9px;
+  color: #bbb;
+  margin-top: 12px;
+  letter-spacing: 1px;
+}
+
+/* IDs for JS positioning */
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>☕ Bistro Café — <span>Ecosistema 4.0</span></h1>
+  <p>Diagrama de alto nivel · Fuente: Roland Berger</p>
+  <div class="subtitle-bar">Laboratorio 2 · Industria 4.0</div>
+</div>
+
+<div class="canvas" id="canvas">
+<svg id="bg-svg" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mBlue"   markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#4a9eff"/></marker>
+    <marker id="mCoffee" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#b5651d"/></marker>
+    <marker id="mGreen"  markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#2a9d5c"/></marker>
+    <marker id="mAmber"  markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#d97706"/></marker>
+    <marker id="mBlueR"  markerWidth="9" markerHeight="7" refX="1" refY="3.5" orient="auto"><polygon points="9 0,0 3.5,9 7" fill="#4a9eff"/></marker>
+    <marker id="mCoffeeR" markerWidth="9" markerHeight="7" refX="1" refY="3.5" orient="auto"><polygon points="9 0,0 3.5,9 7" fill="#b5651d"/></marker>
+  </defs>
+</svg>
+
+<!-- ══ ROW 1: NUBE / DATOS ══ -->
+<div class="layer" id="row1">
+  <div class="layer-title">— Capa 1: Conectividad y Datos —</div>
+  <div class="row">
+    <div class="node" id="n-ciber" style="--c:#e74c3c;">
+      <span class="node-icon">🔒</span>
+      <div class="node-name">Ciberseguridad</div>
+      <ul>
+        <li>Cifrado de pagos POS</li>
+        <li>Autenticación empleados</li>
+        <li>Antifraude / Firewall</li>
+        <li>Protección de datos</li>
+      </ul>
+    </div>
+    <div class="node" id="n-cloud" style="--c:#4a9eff;">
+      <span class="node-icon">☁️</span>
+      <div class="node-name">Cloud Computing</div>
+      <ul>
+        <li>ERP en la nube</li>
+        <li>Backups automáticos</li>
+        <li>SaaS para turnos</li>
+        <li>Escalabilidad</li>
+      </ul>
+    </div>
+    <div class="node" id="n-iot" style="--c:#00bcd4;">
+      <span class="node-icon">🌐</span>
+      <div class="node-name">Internet de las Cosas</div>
+      <ul>
+        <li>Sensores de máquinas</li>
+        <li>Inventario en tiempo real</li>
+        <li>Alertas de equipos</li>
+        <li>Control remoto</li>
+      </ul>
+    </div>
+    <div class="node" id="n-bigdata" style="--c:#8b5cf6;">
+      <span class="node-icon">📊</span>
+      <div class="node-name">Big Data</div>
+      <ul>
+        <li>Preferencias de clientes</li>
+        <li>Análisis de ventas</li>
+        <li>Creatividad en menús</li>
+        <li>Fabricación colaborativa</li>
+      </ul>
+    </div>
+    <div class="node" id="n-redes" style="--c:#f59e0b;">
+      <span class="node-icon">📱</span>
+      <div class="node-name">Redes Sociales</div>
+      <ul>
+        <li>Marketing digital</li>
+        <li>Publicidad segmentada</li>
+        <li>Feedback en tiempo real</li>
+        <li>Reseñas / Google Maps</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="spacer" id="sp1"></div>
+
+<!-- ══ ROW 2: NÚCLEO CAFÉ ══ -->
+<div class="layer" id="row2">
+  <div class="layer-title">— Capa 2: Núcleo Operativo Bistro Café —</div>
+  <div class="row">
+    <div class="node" id="n-sensor" style="--c:#00bcd4;">
+      <span class="node-icon">📡</span>
+      <div class="node-name">Sensores Inteligentes</div>
+      <ul>
+        <li>Temperatura vitrinas</li>
+        <li>Aforo del local</li>
+        <li>Wearables del personal</li>
+        <li>Trazabilidad ingredientes</li>
+      </ul>
+    </div>
+    <div class="node" id="n-proceso" style="--c:#4a9eff;">
+      <span class="node-icon">⚙️</span>
+      <div class="node-name">Control Avanzado</div>
+      <ul>
+        <li>Automatización (KDS)</li>
+        <li>Control de recetas</li>
+        <li>Sistemas integrados</li>
+        <li>Dashboard operativo</li>
+      </ul>
+    </div>
+    <div class="node core" id="n-core">
+      <span class="node-icon">☕</span>
+      <div class="node-name">Bistro Café 4.0</div>
+      <p>Centro neurálgico: producción, operaciones y experiencia del cliente conectados.</p>
+    </div>
+    <div class="node" id="n-ecom" style="--c:#f59e0b;">
+      <span class="node-icon">🛒</span>
+      <div class="node-name">E-Commerce</div>
+      <ul>
+        <li>Pedidos web y app</li>
+        <li>Suscripción de café</li>
+        <li>Venta de merchandise</li>
+        <li>Pick-up y delivery</li>
+      </ul>
+    </div>
+    <div class="node" id="n-cons" style="--c:#8b5cf6;">
+      <span class="node-icon">👤</span>
+      <div class="node-name">Consumidor Digital</div>
+      <ul>
+        <li>App de lealtad</li>
+        <li>Menú QR</li>
+        <li>Feedback instantáneo</li>
+        <li>Experiencia 360°</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="spacer" id="sp2"></div>
+
+<!-- ══ ROW 3: PRODUCCIÓN / LOGÍSTICA ══ -->
+<div class="layer" id="row3">
+  <div class="layer-title">— Capa 3: Producción y Logística 4.0 —</div>
+  <div class="row">
+    <div class="node" id="n-imp3d" style="--c:#2a9d5c;">
+      <span class="node-icon">🖨️</span>
+      <div class="node-name">Impresión 3D</div>
+      <ul>
+        <li>Moldes de pastelería</li>
+        <li>Personalización masiva</li>
+        <li>Prototipos de utensilios</li>
+      </ul>
+    </div>
+    <div class="node" id="n-nano" style="--c:#00bcd4;">
+      <span class="node-icon">🧪</span>
+      <div class="node-name">Nanotecnología</div>
+      <ul>
+        <li>Empaques biodegradables</li>
+        <li>Filtros de alta pureza</li>
+        <li>Superficies antimicrobianas</li>
+      </ul>
+    </div>
+    <div class="node" id="n-cibfis" style="--c:#e74c3c;">
+      <span class="node-icon">🤖</span>
+      <div class="node-name">Sistemas Ciberfísicos</div>
+      <ul>
+        <li>Robot barista</li>
+        <li>Gemelo digital cocina</li>
+        <li>Datos en tiempo real</li>
+        <li>Automatización plating</li>
+      </ul>
+    </div>
+    <div class="node" id="n-log" style="--c:#2a9d5c;">
+      <span class="node-icon">📦</span>
+      <div class="node-name">Logística Inteligente</div>
+      <ul>
+        <li>Trazabilidad del grano</li>
+        <li>Stock automático IA</li>
+        <li>Gestión proveedores</li>
+      </ul>
+    </div>
+    <div class="node" id="n-veh" style="--c:#f59e0b;">
+      <span class="node-icon">🚗</span>
+      <div class="node-name">Vehículos Autónomos</div>
+      <ul>
+        <li>Delivery con drones</li>
+        <li>Bicicletas autónomas</li>
+        <li>Bajo costo de entrega</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="spacer" id="sp3"></div>
+
+<!-- ══ ROW 4: INFRAESTRUCTURA ══ -->
+<div class="layer" id="row4">
+  <div class="layer-title">— Capa 4: Infraestructura Inteligente —</div>
+  <div class="row" style="justify-content:center; gap:24px;">
+    <div class="node" id="n-ciudad" style="--c:#2a9d5c; width:200px;">
+      <span class="node-icon">🏙️</span>
+      <div class="node-name">Ciudades y Edificios Inteligentes</div>
+      <ul>
+        <li>Sensores de ocupación / clima</li>
+        <li>Iluminación y sonido adaptativos</li>
+        <li>Optimización de espacios</li>
+        <li>Integración con apps de movilidad</li>
+      </ul>
+    </div>
+    <div class="node" id="n-elec" style="--c:#f59e0b; width:200px;">
+      <span class="node-icon">⚡</span>
+      <div class="node-name">Redes Eléctricas Inteligentes</div>
+      <ul>
+        <li>Paneles solares en el local</li>
+        <li>Almacenamiento energético</li>
+        <li>Monitoreo de consumo</li>
+        <li>Energía renovable certificada</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div><!-- /canvas -->
+
+<div class="footer">Fuente: Roland Berger · Bistro Café · Ecosistema Tecnología 4.0 · 2026</div>
+
+<script>
+window.addEventListener('load', () => {
+  const svg    = document.getElementById('bg-svg');
+  const canvas = document.getElementById('canvas');
+
+  function rc(id) {
+    const el = document.getElementById(id);
+    const b  = el.getBoundingClientRect();
+    const cb = canvas.getBoundingClientRect();
+    return {
+      top:    b.top    - cb.top,
+      left:   b.left   - cb.left,
+      right:  b.right  - cb.left,
+      bottom: b.bottom - cb.top,
+      cx:     (b.left + b.right)  / 2 - cb.left,
+      cy:     (b.top  + b.bottom) / 2 - cb.top,
+      w:      b.width,
+      h:      b.height,
+    };
+  }
+
+  // Draw a straight arrow with a small label pill
+  function drawArrow(x1,y1,x2,y2,color,markerId,label,dashed){
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke',color);
+    line.setAttribute('stroke-width','2');
+    if(dashed) line.setAttribute('stroke-dasharray','5,3');
+    line.setAttribute('marker-end',`url(#${markerId})`);
+    g.appendChild(line);
+
+    if(label){
+      const mx=(x1+x2)/2, my=(y1+y2)/2;
+      const tw = label.length * 5.2 + 12;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x', mx - tw/2); rect.setAttribute('y', my - 8);
+      rect.setAttribute('width', tw); rect.setAttribute('height', 15);
+      rect.setAttribute('rx', 4);
+      rect.setAttribute('fill', '#f4f1ec');
+      rect.setAttribute('stroke', color); rect.setAttribute('stroke-width','1');
+      g.appendChild(rect);
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', mx); txt.setAttribute('y', my+4);
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('font-size','8');
+      txt.setAttribute('font-family','Sora,sans-serif');
+      txt.setAttribute('font-weight','600');
+      txt.setAttribute('fill', color);
+      txt.textContent = label;
+      g.appendChild(txt);
+    }
+    svg.appendChild(g);
+  }
+
+  // Draw a curved arrow (for horizontal neighbours)
+  function drawCurve(x1,y1,x2,y2,cpx,cpy,color,markerId,label){
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const d = `M ${x1} ${y1} Q ${cpx} ${cpy} ${x2} ${y2}`;
+    path.setAttribute('d',d);
+    path.setAttribute('stroke',color);
+    path.setAttribute('stroke-width','2');
+    path.setAttribute('fill','none');
+    path.setAttribute('marker-end',`url(#${markerId})`);
+    g.appendChild(path);
+
+    if(label){
+      const mx=(x1+x2)/2, my=(y1+y2)/2;
+      const lx=cpx, ly=cpy;
+      const tw = label.length * 5.2 + 12;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x', lx - tw/2); rect.setAttribute('y', ly - 8);
+      rect.setAttribute('width', tw); rect.setAttribute('height', 15);
+      rect.setAttribute('rx', 4);
+      rect.setAttribute('fill', '#f4f1ec');
+      rect.setAttribute('stroke', color); rect.setAttribute('stroke-width','1');
+      g.appendChild(rect);
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', lx); txt.setAttribute('y', ly+4);
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('font-size','8');
+      txt.setAttribute('font-family','Sora,sans-serif');
+      txt.setAttribute('font-weight','600');
+      txt.setAttribute('fill', color);
+      txt.textContent = label;
+      g.appendChild(txt);
+    }
+    svg.appendChild(g);
+  }
+
+  // ── GET ALL NODES ──
+  const ciber   = rc('n-ciber');
+  const cloud   = rc('n-cloud');
+  const iot     = rc('n-iot');
+  const bigdata = rc('n-bigdata');
+  const redes   = rc('n-redes');
+
+  const sensor  = rc('n-sensor');
+  const proceso = rc('n-proceso');
+  const core    = rc('n-core');
+  const ecom    = rc('n-ecom');
+  const cons    = rc('n-cons');
+
+  const imp3d   = rc('n-imp3d');
+  const nano    = rc('n-nano');
+  const cibfis  = rc('n-cibfis');
+  const log     = rc('n-log');
+  const veh     = rc('n-veh');
+
+  const ciudad  = rc('n-ciudad');
+  const elec    = rc('n-elec');
+
+  // ════════════════════════════════
+  // CAPA 1 → CAPA 2  (vertical, 1 node above → 1 node below, perfectly aligned)
+  // ════════════════════════════════
+  // ciber → sensor (red)
+  drawArrow(ciber.cx, ciber.bottom+2, sensor.cx, sensor.top-8, '#e74c3c','mBlue','seguridad');
+  // cloud → proceso
+  drawArrow(cloud.cx, cloud.bottom+2, proceso.cx, proceso.top-8, '#4a9eff','mBlue','datos cloud');
+  // iot → core
+  drawArrow(iot.cx, iot.bottom+2, core.cx, core.top-8, '#00bcd4','mBlue','telemetría IoT');
+  // bigdata → ecom
+  drawArrow(bigdata.cx, bigdata.bottom+2, ecom.cx, ecom.top-8, '#8b5cf6','mBlue','analítica');
+  // redes → cons
+  drawArrow(redes.cx, redes.bottom+2, cons.cx, cons.top-8, '#f59e0b','mAmber','engagement');
+
+  // ════════════════════════════════
+  // CAPA 1 horizontal connections (only ADJACENT nodes, no cross-row)
+  // ════════════════════════════════
+  // cloud ↔ ciber
+  drawCurve(ciber.right+2, ciber.cy-6, cloud.left-2, cloud.cy-6,
+    (ciber.right+cloud.left)/2, ciber.cy-24, '#4a9eff','mBlue','protege');
+  // cloud ↔ iot
+  drawCurve(cloud.right+2, cloud.cy-6, iot.left-2, iot.cy-6,
+    (cloud.right+iot.left)/2, cloud.cy-24, '#00bcd4','mBlue','sincroniza');
+  // bigdata ↔ redes
+  drawCurve(bigdata.right+2, bigdata.cy-6, redes.left-2, redes.cy-6,
+    (bigdata.right+redes.left)/2, bigdata.cy-24, '#8b5cf6','mBlue','insights');
+
+  // ════════════════════════════════
+  // CAPA 2 horizontal connections (only ADJACENT)
+  // ════════════════════════════════
+  // sensor → proceso
+  drawCurve(sensor.right+2, sensor.cy-6, proceso.left-2, proceso.cy-6,
+    (sensor.right+proceso.left)/2, sensor.cy-22, '#00bcd4','mBlue','monitorea');
+  // proceso → core
+  drawCurve(proceso.right+2, proceso.cy-6, core.left-2, core.cy-6,
+    (proceso.right+core.left)/2, proceso.cy-22, '#4a9eff','mBlue','controla');
+  // core → ecom
+  drawCurve(core.right+2, core.cy-6, ecom.left-2, ecom.cy-6,
+    (core.right+ecom.left)/2, core.cy-22, '#b5651d','mCoffee','genera ventas');
+  // ecom → cons
+  drawCurve(ecom.right+2, ecom.cy-6, cons.left-2, cons.cy-6,
+    (ecom.right+cons.left)/2, ecom.cy-22, '#f59e0b','mAmber','pedido digital');
+
+  // ════════════════════════════════
+  // CAPA 2 → CAPA 3  (vertical, perfectly aligned)
+  // ════════════════════════════════
+  drawArrow(sensor.cx,  sensor.bottom+2,  imp3d.cx,  imp3d.top-8,  '#2a9d5c','mGreen','fabrica');
+  drawArrow(proceso.cx, proceso.bottom+2, nano.cx,   nano.top-8,   '#00bcd4','mBlue', 'materiales');
+  drawArrow(core.cx,    core.bottom+2,    cibfis.cx, cibfis.top-8, '#b5651d','mCoffee','automatiza');
+  drawArrow(ecom.cx,    ecom.bottom+2,    log.cx,    log.top-8,    '#f59e0b','mAmber','gestiona stock');
+  drawArrow(cons.cx,    cons.bottom+2,    veh.cx,    veh.top-8,    '#8b5cf6','mBlue', 'entrega');
+
+  // ════════════════════════════════
+  // CAPA 3 horizontal (only ADJACENT)
+  // ════════════════════════════════
+  drawCurve(imp3d.right+2, imp3d.cy-6, nano.left-2, nano.cy-6,
+    (imp3d.right+nano.left)/2, imp3d.cy-22, '#2a9d5c','mGreen','innovación');
+  drawCurve(nano.right+2, nano.cy-6, cibfis.left-2, cibfis.cy-6,
+    (nano.right+cibfis.left)/2, nano.cy-22, '#00bcd4','mBlue','integra');
+  drawCurve(cibfis.right+2, cibfis.cy-6, log.left-2, log.cy-6,
+    (cibfis.right+log.left)/2, cibfis.cy-22, '#e74c3c','mBlue','robot→almacén');
+  drawCurve(log.right+2, log.cy-6, veh.left-2, veh.cy-6,
+    (log.right+veh.left)/2, log.cy-22, '#2a9d5c','mGreen','despacha');
+
+  // ════════════════════════════════
+  // CAPA 3 → CAPA 4  (vertical, to two central nodes)
+  // ════════════════════════════════
+  // Left cluster → ciudad
+  drawArrow(imp3d.cx,  imp3d.bottom+2,  ciudad.cx-30, ciudad.top-8,  '#2a9d5c','mGreen','infrastr.');
+  drawArrow(cibfis.cx, cibfis.bottom+2, ciudad.cx+10, ciudad.top-8,  '#e74c3c','mBlue', 'smart bldg');
+  // Right cluster → elec
+  drawArrow(log.cx,    log.bottom+2,    elec.cx-10,   elec.top-8,    '#2a9d5c','mGreen','eficiencia');
+  drawArrow(veh.cx,    veh.bottom+2,    elec.cx+30,   elec.top-8,    '#f59e0b','mAmber','carga EV');
+
+  // ciudad ↔ elec horizontal
+  drawCurve(ciudad.right+2, ciudad.cy-6, elec.left-2, elec.cy-6,
+    (ciudad.right+elec.left)/2, ciudad.cy-22, '#2a9d5c','mGreen','red inteligente');
+
+  // Resize SVG to fit canvas
+  svg.setAttribute('width',  canvas.scrollWidth  + 'px');
+  svg.setAttribute('height', canvas.scrollHeight + 'px');
+});
+</script>
+</body>
+</html>
